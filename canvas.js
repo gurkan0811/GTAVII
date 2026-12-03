@@ -49,8 +49,8 @@ function init(){
     $(window).resize(setCanvas); // Gör så att canvasen fyller hela skärmen även när man ändrar storlek på fönstret
 
     // Laddar in bilderna för spelaren och fienderna
-    playerCarImage.src = "img/carSprite.png";
-    enemyCarImage.src = "img/carSprite.png";
+    playerCarImage.src = "carSprite.png";
+    enemyCarImage.src = "carSprite.png";
 
     // Skapar fiendebilarna och placerar ut dem på slumpmässiga positioner
     for (var i = 0; i < enemyCarCount; i++) {
