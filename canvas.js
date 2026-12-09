@@ -7,36 +7,38 @@ var roadRight;
 var lineOffset = 0;
 var playerCarImage = new Image();
 var enemyCarImage = new Image();
-var carWidth = 100;
-var carHeight = 200;
-var hitboxOffsetX = 12;
-var hitboxOffsetY = 18;
-var hitboxWidth = carWidth - hitboxOffsetX * 2;
-var hitboxHeight = carHeight - hitboxOffsetY * 2;
-var enemyHitboxOffsetX = hitboxOffsetX + 2;
+const carWidth = 100;
+const carHeight = 200;
+const hitboxOffsetX = 12;
+const hitboxOffsetY = 20;
+const hitboxWidth = carWidth - hitboxOffsetX * 2;
+const hitboxHeight = carHeight - hitboxOffsetY * 2;
+const enemyHitboxOffsetX = hitboxOffsetX + 2;
 var playerCarX;
 var playerCarY;
 var enemyCarX = [];
 var enemyCarY = [];
 var facing = "";
 var isMoving = false;
-var playerCarSpeed = 10;
+var playerCarSpeed = 0;
 var enemyCarSpeed = 5;
 const TIME_PER_FRAME = 33;
 var enemyCarCount = 5;
-var KEY_W = 87;
-var KEY_A = 65;
-var KEY_S = 83;
-var KEY_D = 68;
+const KEY_W = 87;
+const KEY_A = 65;
+const KEY_S = 83;
+const KEY_D = 68;
 var moveUp = false;
 var moveDown = false;
 var moveLeft = false;
 var moveRight = false;
 var points = 0;
+var highscore = Number(localStorage.getItem("highscore")) || 0;
 var scoreX = 20;
 var scoreY = 40;
 var collision = false;
 var loopInterval;
+var lives = 3;
 
 function init(){
     // Ritar ut en canvas
@@ -49,8 +51,8 @@ function init(){
     $(window).resize(setCanvas); // Gör så att canvasen fyller hela skärmen även när man ändrar storlek på fönstret
 
     // Laddar in bilderna för spelaren och fienderna
-    playerCarImage.src = "carSprite.png";
-    enemyCarImage.src = "carSprite.png";
+    playerCarImage.src = "img/carSprite.png";
+    enemyCarImage.src = "img/carSprite.png";
 
     // Skapar fiendebilarna och placerar ut dem på slumpmässiga positioner
     for (var i = 0; i < enemyCarCount; i++) {
@@ -104,7 +106,7 @@ function drawBackground(){
 }
 
 function loop(){
-    lineOffset = (lineOffset + 6) % 60;
+    lineOffset = (lineOffset + 10 + getLevel()) % 60;
     drawBackground();
     drawPlayerCar();
     drawEnemyCar();
@@ -114,16 +116,34 @@ function loop(){
     }
     drawScore();
     if (collision) {
-        // Kollision upptäckt, skriver ut poängen och nollställer spelet
-        clearInterval(loopInterval);
-        playerCarSpeed = 0;
-        enemyCarSpeed = 0;
-        moveDown = false;
-        moveUp = false;
-        moveRight = false;
-        moveLeft = false;
-        if (confirm("Game Over! Your score: " + points)) {
-            location.reload();
+        // Ett liv försvinner vid kollisionen
+        lives = lives - 1;
+
+        if (lives <= 0) {
+            // Game over, precis som förut
+            clearInterval(loopInterval);
+            playerCarSpeed = 0;
+            enemyCarSpeed = 0;
+            moveDown = false;
+            moveUp = false;
+            moveRight = false;
+            moveLeft = false;
+            if (points > highscore) {
+                highscore = points;
+                localStorage.setItem("highscore", highscore);
+            }
+            if (confirm("Game Over! Your score: " + points)) {
+                location.reload();
+            }
+        } else {
+            // Du har liv kvar: sätt tillbaka bilen i mitten längst ner
+            playerCarX = ctx.canvas.width / 2 - carWidth / 2;
+            playerCarY = ctx.canvas.height - carHeight - 20;
+
+            // Flytta fiendebilarna upp ovanför skärmen så du inte krockar direkt igen
+            for (var i = 0; i < enemyCarX.length; i++) {
+                enemyCarY[i] = -250 * (i + 1);
+            }
         }
     }
 }
@@ -133,10 +153,25 @@ function drawScore(){
     ctx.font = "bold 24px Arial";
     ctx.fillText("Poäng: " + points, scoreX, scoreY);
     ctx.fillText("Nivå: " + getLevel(), scoreX, scoreY + 30);
+    ctx.fillText("Highscore: " + highscore, scoreX, scoreY + 60);
+    ctx.fillText("Liv: " + lives, scoreX, scoreY + 90);
 }
 
 function getLevel(){
     return Math.floor(points / 250) + 1;
+}
+
+// Väljer vilken bil i spritearket som ska ritas, bilen blir mer trasig ju färre liv som är kvar
+function getPlayerSpriteX(){
+    if (lives >= 3) {
+        return 88;
+    }
+    else if (lives == 2) {
+        return 284;
+    }
+    else {
+        return 479;
+    }
 }
 
 function drawPlayerCar(){
@@ -154,7 +189,7 @@ function drawPlayerCar(){
         playerCarX += playerCarSpeed;
     }
 
-    ctx.drawImage(playerCarImage, 88, 45, 55, 120, playerCarX, playerCarY, carWidth, carHeight);
+    ctx.drawImage(playerCarImage, getPlayerSpriteX(), 45, 55, 120, playerCarX, playerCarY, carWidth, carHeight);
 }
 
 function drawEnemyCar(){
@@ -184,6 +219,7 @@ function resetEnemyCar(index){
 
 // Hanterar knapptryck för att styra bilen
 function keyDownHandler(event){
+    playerCarSpeed = 10;
     if (event.keyCode == KEY_W) {
         moveUp = true;
     }
@@ -211,6 +247,10 @@ function keyUpHandler(event){
     else if (event.keyCode == KEY_A) {
         moveLeft = false;
     }
+
+    if (!moveUp && !moveDown && !moveLeft && !moveRight) {
+        playerCarSpeed = 0;
+    }
 }
 
 function collisionDetection(){
@@ -232,10 +272,14 @@ function collisionDetection(){
         }
         if (playerCarX > roadRight - carWidth || playerCarX < roadLeft){
             playerCarY += 2.15;
-            playerCarSpeed = 7;
+            if (moveUp || moveDown || moveLeft || moveRight) {
+                playerCarSpeed = 7;
+            }
         }
         else {
-            playerCarSpeed = 10;
+            if (moveUp || moveDown || moveLeft || moveRight) {
+                playerCarSpeed = 10;
+            }
         }
     }
 }
