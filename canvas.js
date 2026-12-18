@@ -7,12 +7,17 @@ var roadRight;
 var lineOffset = 0;
 var playerCarImage = new Image();
 var enemyCarImage = new Image();
+var volume = 0.2;
 var engineSound = new Audio();
+engineSound.loop = true;
+engineSound.volume = volume;
 var crashSoundShort = new Audio();
+crashSoundShort.volume = volume + 0.2;
 var crashSoundLong = new Audio();
+crashSoundLong.volume = volume + 0.2;
 var idleSound = new Audio();
 idleSound.loop = true;
-engineSound.loop = true;
+idleSound.volume = volume;
 const carWidth = 100;
 const carHeight = 200;
 const hitboxOffsetX = 12;
@@ -59,7 +64,7 @@ function init(){
     engineSound.src = "sound/motor.mp3";
     crashSoundLong.src = "sound/krock.mp3";
     crashSoundShort.src = "sound/krock-kort.mp3"
-    idleSound.src = "sound/tomgang.ogg";
+    idleSound.src = "sound/tomgang.mp3";
 
     // Skapar fiendebilarna och placerar ut dem på slumpmässiga positioner
     for (var i = 0; i < enemyCarCount; i++) {
@@ -126,7 +131,7 @@ function drawBackground(){
 function drawStartScreen(){
     if (ctx.canvas.width < 900) {
         ctx.fillStyle = "#000000";
-        ctx.fillRect(ctx.canvas.width / 2 - 140, ctx.canvas.height / 2 - 85, 280, 170);
+        ctx.fillRect(ctx.canvas.width / 2 - 140, ctx.canvas.height / 2 - 85, 280, 200);
         ctx.fillStyle = "#ffffff";
         ctx.font = "bold 16px Arial";
         ctx.fillText("Välkommen till GTA 7!", ctx.canvas.width / 2 - 120, ctx.canvas.height / 2 - 55);
@@ -134,9 +139,11 @@ function drawStartScreen(){
         ctx.fillText("Använd WASD för att spela", ctx.canvas.width / 2 - 120, ctx.canvas.height / 2);
         ctx.fillText("Ha ljud för bästa upplevelse", ctx.canvas.width / 2 - 120, ctx.canvas.height / 2 + 25);
         ctx.fillText("R = rensa highscore", ctx.canvas.width / 2 - 120, ctx.canvas.height / 2 + 50);
+        ctx.fillText("Pil upp = Höj volym", ctx.canvas.width / 2 - 120, ctx.canvas.height / 2 + 75);
+        ctx.fillText("Pil ner = Sänk volym", ctx.canvas.width / 2 - 120, ctx.canvas.height / 2 + 100);
     } else {
         ctx.fillStyle = "#000000";
-        ctx.fillRect(ctx.canvas.width / 2 - 180, ctx.canvas.height / 2 - 50, 360, 155);
+        ctx.fillRect(ctx.canvas.width / 2 - 180, ctx.canvas.height / 2 - 50, 360, 200);
         ctx.fillStyle = "#ffffff";
         ctx.font = "bold 22px Arial";
         ctx.fillText("Välkommen till GTA 7!", ctx.canvas.width / 2 - 150, ctx.canvas.height / 2 + -15);
@@ -144,6 +151,8 @@ function drawStartScreen(){
         ctx.fillText("Använd WASD för att spela", ctx.canvas.width / 2 - 150, ctx.canvas.height / 2 + 35);
         ctx.fillText("Ha ljud för bästa upplevelse", ctx.canvas.width / 2 - 150, ctx.canvas.height / 2 + 60);
         ctx.fillText("R = rensa highscore", ctx.canvas.width / 2 - 150, ctx.canvas.height / 2 + 85);
+        ctx.fillText("Pil upp = Höj volym", ctx.canvas.width / 2 - 150, ctx.canvas.height / 2 + 110);
+        ctx.fillText("Pil ner = Sänk volym", ctx.canvas.width / 2 - 150, ctx.canvas.height / 2 + 135);
     }
 }
 
@@ -215,8 +224,9 @@ function loop(){
                     ctx.fillText("Nytt highscore!", ctx.canvas.width / 2 - 140, ctx.canvas.height / 2 + 125)
                 }
             }
+            crashSoundLong.pause();
+            crashSoundLong.currentTime = 0;
             crashSoundLong.play();
-            crashSoundShort.play();
             clearInterval(loopInterval);
             playerCarSpeed = 0;
             enemyCarSpeed = 0;
@@ -231,6 +241,8 @@ function loop(){
         } 
         else {
             // Du har liv kvar, spela upp krockljud och sätter tillbaka bilen i mitten längst ner
+            crashSoundShort.pause();
+            crashSoundShort.currentTime = 0;
             crashSoundShort.play();
             playerCar.x = ctx.canvas.width / 2 - carWidth / 2;
             playerCar.y = ctx.canvas.height - carHeight - 20;
@@ -362,8 +374,11 @@ function keyDownHandler(event){
 
     playerCarSpeed = 10;
     if (event.keyCode == KEY_W) {
+        if (!moveUp) {
+            engineSound.currentTime = 1.5;
+            engineSound.play();
+        }
         moveUp = true;
-        engineSound.play();
     }
     else if (event.keyCode == KEY_D) {
         moveRight = true;
@@ -373,6 +388,17 @@ function keyDownHandler(event){
     }
     else if (event.keyCode == KEY_A) {
         moveLeft = true;
+    }
+
+    if (event.keyCode == 38){
+        volume = Math.min(1, volume + 0.1);
+        idleSound.volume = volume;
+        engineSound.volume = volume;
+    }
+    if (event.keyCode == 40){
+        volume = Math.max(0, volume - 0.1);
+        idleSound.volume = volume;
+        engineSound.volume = volume;
     }
 }
 
