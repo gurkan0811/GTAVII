@@ -394,11 +394,15 @@ function keyDownHandler(event){
         volume = Math.min(1, volume + 0.1);
         idleSound.volume = volume;
         engineSound.volume = volume;
+        crashSoundShort.volume = volume + 0.2;
+        crashSoundLong.volume = volume + 0.2;
     }
     if (event.keyCode == 40){
         volume = Math.max(0, volume - 0.1);
         idleSound.volume = volume;
         engineSound.volume = volume;
+        crashSoundShort.volume = volume + 0.2;
+        crashSoundLong.volume = volume + 0.2;
     }
 }
 
